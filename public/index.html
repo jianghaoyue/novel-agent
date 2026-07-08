@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>墨核 Studio — AI 小说写作系统</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="/style.css?v=workbench-memory-20260706" />
+  <!-- Milkdown 编辑器 -->
+  <link rel="stylesheet" href="/vendor/xterm/xterm.css" onerror="window.__noXterm=1" />
+</head>
+<body>
+<a href="#panel-chat" class="skip-link">跳到主内容</a>
+<div id="app">
+  <!-- ═════════════ 栏1：会话列表 / 记忆（左侧可折叠） ═════════════ -->
+  <aside id="panel-sessions" class="panel panel-left">
+    <div class="studio-brand">
+      <div class="studio-mark" aria-hidden="true"></div>
+      <div>
+        <div class="studio-name">墨核 Studio</div>
+        <div class="studio-sub">NovelAgent 创作引擎</div>
+      </div>
+    </div>
+    <nav class="studio-nav studio-nav-split" aria-label="创作模式">
+      <div class="nav-section-title">总控能力</div>
+      <button class="mode-btn active" data-mode="chat" title="总控自由对话">
+        <span class="nav-icon">⌂</span><span>总控台</span>
+      </button>
+      <button class="mode-btn" data-mode="chapter" title="生成下一章正文">
+        <span class="nav-icon">✦</span><span>下一章生成</span>
+      </button>
+      <button class="mode-btn" data-mode="author-memory" title="作者长期偏好">
+        <span class="nav-icon">◈</span><span>作者偏好</span>
+      </button>
+      <button class="mode-btn" data-mode="materials" title="素材收集与整理">
+        <span class="nav-icon">◇</span><span>素材收集</span>
+      </button>
+      <button class="mode-btn" data-mode="breakdown" title="拆文分析">
+        <span class="nav-icon">⌕</span><span>拆文</span>
+      </button>
+      <button class="mode-btn" data-mode="distill" title="技法蒸馏">
+        <span class="nav-icon">⚗</span><span>蒸馏</span>
+      </button>
+      <button class="mode-btn" data-mode="style" title="文风选择与提取">
+        <span class="nav-icon">✎</span><span>文风选择/提取</span>
+      </button>
+      <button id="btn-open-settings" class="mode-btn mode-btn-settings" data-mode="settings" title="设置中心">
+        <span class="nav-icon">⚙</span><span>项目设置</span>
+      </button>
+    </nav>
+    <section class="project-asset-dock" aria-label="当前小说资产">
+      <div class="nav-section-title">当前小说资产</div>
+      <div id="novel-selector" class="novel-selector">
+        <select id="novel-select" title="切换小说项目">
+          <option value="">选择小说项目...</option>
+        </select>
+        <button id="novel-selector-refresh" class="btn-icon-sm" title="刷新项目列表">↻</button>
+      </div>
+      <div class="asset-module-grid">
+        <button class="asset-module-btn" data-mode="outline" type="button">大纲图</button>
+        <button class="asset-module-btn" data-mode="plot" type="button">情节图</button>
+        <button class="asset-module-btn" data-mode="relations" type="button">人物关系图</button>
+        <button class="asset-module-btn" data-mode="memory" type="button">世界记忆</button>
+        <button class="asset-module-btn" data-mode="chapters" type="button">章节正文</button>
+        <button class="asset-module-btn" data-mode="assets" type="button">资产目录</button>
+      </div>
+      <div class="asset-toolbar">
+        <button id="ft-btn-new-novel" class="btn-icon-sm" title="新建小说" aria-label="新建">＋</button>
+        <button id="ft-btn-import" class="btn-icon-sm" title="导入已有小说文件夹" aria-label="导入">⇣</button>
+        <button id="ft-btn-search" class="btn-icon-sm" title="搜索文件" aria-label="搜索">⌕</button>
+        <button id="ft-btn-up" class="btn-icon-sm" title="上级目录" aria-label="上移">↑</button>
+        <button id="ft-btn-refresh" class="btn-icon-sm" title="刷新" aria-label="刷新">↻</button>
+        <button id="ft-btn-home" class="btn-icon-sm" title="项目根目录" aria-label="首页">⌂</button>
+        <button id="ft-btn-toggle" class="btn-icon-sm" title="折叠目录面板" aria-label="折叠">◂</button>
+      </div>
+      <div id="filetree-path" class="filetree-path">
+        <span class="path-item active">小说</span>
+      </div>
+      <div id="filetree" class="filetree">
+        <div class="tree-loading" id="tree-loading">加载中...</div>
+      </div>
+    </section>
+    <div class="panel-head">
+      <div class="left-panel-tabs">
+        <button class="left-tab active" data-left-tab="sessions">对话列表</button>
+        <button class="left-tab" data-left-tab="memory">🧠 记忆</button>
+      </div>
+      <button id="btn-new-chat" class="btn-icon" title="新建对话">+</button>
+    </div>
+
+    <!-- 会话列表 -->
+    <div id="session-list-wrapper" class="left-panel-body">
+      <div id="session-list" class="session-list">
+        <div class="session-empty" id="session-empty">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          <p>暂无对话</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 记忆面板 -->
+    <div id="memory-panel" class="left-panel-body hidden">
+      <div class="memory-list" id="memory-list">
+        <div class="memory-item" data-file="character_models.json">
+          <span class="memory-icon">👤</span>
+          <div class="memory-info">
+            <div class="memory-name">角色模型</div>
+            <div class="memory-desc">角色档案/*.json</div>
+          </div>
+        </div>
+        <div class="memory-item" data-file="timeline_summary.json">
+          <span class="memory-icon">📅</span>
+          <div class="memory-info">
+            <div class="memory-name">时间线摘要</div>
+            <div class="memory-desc">作品设定/timeline_summary.json</div>
+          </div>
+        </div>
+        <div class="memory-item" data-file="active_hooks.json">
+          <span class="memory-icon">🪝</span>
+          <div class="memory-info">
+            <div class="memory-name">活跃伏笔</div>
+            <div class="memory-desc">作品设定/active_hooks.json</div>
+          </div>
+        </div>
+        <div class="memory-item" data-file="continuity_timeline.json">
+          <span class="memory-icon">⏱</span>
+          <div class="memory-info">
+            <div class="memory-name">连续时间轴</div>
+            <div class="memory-desc">作品设定/continuity_timeline.json</div>
+          </div>
+        </div>
+        <div class="memory-item" data-file="continuity_locations.json">
+          <span class="memory-icon">📍</span>
+          <div class="memory-info">
+            <div class="memory-name">地点与物品</div>
+            <div class="memory-desc">作品设定/continuity_locations.json</div>
+          </div>
+        </div>
+        <div class="memory-item" data-file="scene_state.json">
+          <span class="memory-icon">🧭</span>
+          <div class="memory-info">
+            <div class="memory-name">当前场景状态</div>
+            <div class="memory-desc">作品设定/scene_state.json</div>
+          </div>
+        </div>
+        <div class="memory-item" data-file="continuity_rules.json">
+          <span class="memory-icon">✅</span>
+          <div class="memory-info">
+            <div class="memory-name">连续性规则</div>
+            <div class="memory-desc">作品设定/continuity_rules.json</div>
+          </div>
+        </div>
+      </div>
+      <div class="memory-edit" id="memory-edit">
+        <div class="memory-edit-head">
+          <div>
+            <span id="memory-edit-name">选择文件编辑</span>
+            <div id="memory-schema-summary" class="memory-schema-summary">当前小说结构化记忆</div>
+          </div>
+          <div class="memory-actions">
+            <button id="memory-toggle-raw" class="btn-sm" title="切换 JSON 源码">JSON</button>
+            <button id="memory-save-btn" class="btn-sm" title="保存">💾 保存</button>
+          </div>
+        </div>
+        <div id="memory-validation" class="memory-validation ok">选择记忆文件后开始编辑。</div>
+        <div id="memory-form-container" class="memory-form-container"></div>
+        <textarea id="memory-edit-textarea" class="memory-edit-textarea hidden" placeholder="选择左侧文件后在此处编辑 JSON..."></textarea>
+        <div id="character-panel" class="character-memory-panel hidden">
+          <div class="character-head">
+            <div>
+              <div class="character-title">人物列表</div>
+              <div id="character-summary" class="character-summary">选择小说后加载角色档案</div>
+            </div>
+            <div class="character-actions">
+              <button id="character-add" class="btn-sm" type="button" title="新增人物">+ 人物</button>
+              <button id="character-reindex" class="btn-sm" type="button" title="重建角色索引">索引</button>
+              <button id="character-refresh" class="btn-sm" type="button" title="刷新人物列表">↻</button>
+            </div>
+          </div>
+          <input id="character-search" class="character-search" type="text" placeholder="搜索人物、身份、地点..." autocomplete="off" />
+          <div id="character-list" class="character-list">
+            <div class="character-empty">暂无人物</div>
+          </div>
+          <div id="character-detail" class="character-detail">
+            <div class="character-empty">选择人物后编辑角色灵魂模块。</div>
+          </div>
+        </div>
+        <div class="memory-edit-hint">结构化编辑会同步生成 JSON；切到 JSON 可处理特殊字段。保存后当前小说的 Agent 会读取最新记忆。</div>
+      </div>
+    </div>
+
+    <!-- 底部：模型配置状态 -->
+    <div class="panel-foot">
+      <div id="model-status" class="model-status">
+        <span class="dot dot-warn"></span> 未配置模型
+      </div>
+    </div>
+  </aside>
+
+  <div class="layout-resizer" data-left="session" data-right="chat" role="separator" aria-orientation="vertical" aria-label="调整会话栏和总控栏宽度" title="拖动调整宽度，双击复位"></div>
+
+  <!-- ═════════════ 栏2：AI 对话区（中间左） ═════════════ -->
+  <section id="panel-chat" class="panel panel-center-left">
+    <!-- 全局模式切换器 -->
+    <div class="global-mode-bar compact">
+      <div class="mode-brand" title="墨核 Studio">首页 / 墨核 Studio</div>
+      <div class="studio-status-strip">
+        <span>总控</span>
+        <span>记忆在线</span>
+        <span>素材库</span>
+      </div>
+    </div>
+
+    <!-- 工具栏 -->
+    <header class="chat-toolbar">
+      <div class="toolbar-tabs">
+        <button class="tab active" data-tool="custom">💬 自由</button>
+        <button class="tab" data-tool="memo">📝 备忘</button>
+        <button class="tab" data-tool="name">✨ 起名</button>
+        <button class="tab" data-tool="distill">⚗️ 蒸馏</button>
+        <button class="tab" data-tool="break">🔍 拆解</button>
+      </div>
+      <button id="btn-chapter-gen" class="btn-chapter-gen" title="生成下一章 4500-5000 字正文">下一章</button>
+    </header>
+
+    <!-- 章节生产线状态（后台 Agent 运行时显示） -->
+    <div id="workflow-progress" class="workflow-progress hidden">
+      <div class="workflow-track">
+        <div class="workflow-step" data-step="director_init">总控分析</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step" data-step="inspiration">素材匹配</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step" data-step="explorer">章纲指令</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step" data-step="director_eval_plot">人工确认</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step" data-step="writer">正文生成</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step" data-step="polisher">检查润色</div>
+        <div class="workflow-arrow">→</div>
+        <div class="workflow-step" data-step="director_final_review">入库前审</div>
+      </div>
+      <div class="workflow-status" id="workflow-status">准备就绪</div>
+      <button id="btn-workflow-stop" class="btn-workflow-stop" title="停止当前生成">⏹ 停止</button>
+    </div>
+
+    <!-- 消息区 -->
+    <div id="chat-messages" class="chat-messages">
+      <!-- 欢迎页 / 消息列表 动态渲染 -->
+      <div id="chat-welcome" class="chat-welcome">
+        <div class="welcome-logo">
+          <svg width="64" height="64" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.5" fill="currentColor" fill-opacity="0.08"/>
+            <path d="M8 10h8M8 14h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <circle cx="16" cy="16" r="4" fill="var(--teal)"/>
+            <path d="M14.5 16l1.5 1.5 3-3" stroke="white" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h2>墨核 Studio</h2>
+        <p class="welcome-sub">选择小说项目后，总控会按作品记忆、素材库和文风技能推进下一章。</p>
+        <div class="welcome-actions" aria-label="快速开始">
+          <button class="welcome-action" type="button" data-welcome-action="chapter">生成下一章</button>
+          <button class="welcome-action" type="button" data-welcome-action="import">导入小说</button>
+          <button class="welcome-action" type="button" data-welcome-action="settings">配置模型</button>
+        </div>
+        <button id="btn-config-model" class="btn-config">
+          ⚙️ 打开设置 →
+        </button>
+      </div>
+    </div>
+
+    <!-- 输入区 -->
+    <footer class="chat-input-area">
+      <!-- @附能 按钮 -->
+      <div class="input-actions-left">
+        <label id="lbl-upload-img" class="btn-action" title="导入图片到素材库">
+          📎 图片
+          <input type="file" id="upload-img" accept="image/*" multiple hidden />
+        </label>
+        <button id="btn-upload-file" class="btn-action" title="导入文件到素材库">📄 文件</button>
+      </div>
+      <div id="material-context-preview" class="material-context-preview hidden" aria-live="polite"></div>
+      <!-- 输入框 -->
+      <textarea id="chat-input" placeholder="请先配置 AI 模型，或直接输入你的创作需求..." rows="3"></textarea>
+      <!-- 发送按钮 -->
+      <div class="input-actions-right">
+        <button id="btn-send" class="btn-send" title="发送 (Enter)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+      <!-- 图片预览条 -->
+      <div id="img-preview-bar" class="img-preview-bar hidden"></div>
+    </footer>
+  </section>
+
+  <div class="layout-resizer" data-left="chat" data-right="editor" role="separator" aria-orientation="vertical" aria-label="调整总控栏和编辑栏宽度" title="拖动调整宽度，双击复位"></div>
+
+  <!-- ═════════════ 栏3：文件编辑区（中间右） ═════════════ -->
+  <section id="panel-editor" class="panel panel-center-right">
+    <header class="editor-tabs">
+      <div class="tab-group">
+        <button class="etab" data-view="outline">🗺️ 大纲图</button>
+        <button class="etab" data-view="plot">🎭 情节图谱</button>
+        <button class="etab" data-view="chapters">✍️ 章节</button>
+      </div>
+      <div class="editor-actions">
+        <div id="workspace-file-actions" class="workspace-file-actions" aria-label="项目操作"></div>
+        <button id="editor-close" class="btn-sm" title="关闭草台">×</button>
+        <button id="btn-save" class="btn-sm" title="保存">💾</button>
+        <button id="btn-fullscreen" class="btn-sm" title="全屏编辑">⛶</button>
+      </div>
+    </header>
+    <div class="editor-body" id="editor-body">
+      <!-- 文件选择提示（未打开文件时） -->
+      <div id="editor-placeholder" class="editor-placeholder">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" opacity="0.3"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        <p>选择小说资产查看内容</p>
+        <p class="hint">从左侧资产模块打开大纲图、情节图、世界记忆或章节正文。</p>
+        <div class="asset-overview-grid" aria-label="项目资产预览">
+          <button class="asset-overview-card primary" data-overview-mode="outline" type="button">
+            <strong>大纲图</strong>
+            <span>总纲、卷纲、核心转折</span>
+          </button>
+          <button class="asset-overview-card primary" data-overview-mode="plot" type="button">
+            <strong>情节图</strong>
+            <span>冲突、伏笔、高潮链路</span>
+          </button>
+          <button class="asset-overview-card" data-overview-mode="relations" type="button">
+            <strong>人物关系图</strong>
+            <span>角色关系与情绪张力</span>
+          </button>
+          <button class="asset-overview-card" data-overview-mode="memory" type="button">
+            <strong>世界记忆</strong>
+            <span>设定、时间线、连续性</span>
+          </button>
+          <button class="asset-overview-card" data-overview-mode="chapters" type="button">
+            <strong>章节正文</strong>
+            <span>逐章生成与成稿入库</span>
+          </button>
+        </div>
+      </div>
+      <div id="story-workbench" class="story-workbench hidden">
+        <div class="graph-toolstrip" aria-label="图谱工具">
+          <div class="graph-tool-group" role="group" aria-label="编辑模式">
+            <button class="graph-tool-btn active" data-graph-tool="select" type="button" title="选择 / 拖动节点">选择</button>
+            <button class="graph-tool-btn" data-graph-tool="link" type="button" title="点两个节点创建连线">连线</button>
+            <button class="graph-tool-btn" id="graph-node-add-toolbar" type="button" title="新增节点">+ 节点</button>
+          </div>
+          <div class="graph-tool-group" role="group" aria-label="视图工具">
+            <button class="graph-tool-btn" id="graph-auto-layout" type="button" title="自动整理节点">整理</button>
+            <button class="graph-tool-btn" id="graph-fit-view" type="button" title="缩放到合适视图">适配</button>
+            <button class="graph-tool-btn" id="graph-import-drawio" type="button" title="导入 draw.io">导入</button>
+            <button class="graph-tool-btn" id="graph-export-drawio" type="button" title="导出 draw.io">导出</button>
+          </div>
+          <div id="graph-tool-hint" class="graph-tool-hint">选择节点编辑，拖动节点调整位置。</div>
+        </div>
+        <div class="graph-canvas" id="graph-canvas">
+          <div class="graph-empty">
+            <div class="graph-empty-icon">🗺️</div>
+            <div class="graph-empty-title">选择小说后生成图谱视图</div>
+            <div class="graph-empty-sub">大纲和情节会以节点形式展示，点击节点后在下方提出修改要求。</div>
+          </div>
+        </div>
+        <div id="graph-review-bar" class="graph-review-bar hidden">
+          <div class="graph-review-head">
+            <div>
+              <div class="inspector-kicker" id="graph-inspector-kicker">未选中节点</div>
+              <h3 id="graph-inspector-title">图谱编辑</h3>
+            </div>
+            <button id="graph-review-close" class="btn-icon-sm" type="button" title="关闭修改栏">✕</button>
+          </div>
+          <div class="graph-meta-row">
+            <label>
+              <span>节点类型</span>
+              <select id="graph-node-type">
+                <option value="event">事件</option>
+                <option value="character">人物</option>
+                <option value="location">地点</option>
+                <option value="hook">伏笔</option>
+                <option value="emotion">情绪</option>
+                <option value="conflict">冲突</option>
+                <option value="note">备注</option>
+              </select>
+            </label>
+            <label>
+              <span>关联人物</span>
+              <input id="graph-node-characters" type="text" placeholder="人物名/ID，用逗号分隔" />
+            </label>
+            <label>
+              <span>形状</span>
+              <select id="graph-node-shape">
+                <option value="round-rectangle">圆角方块</option>
+                <option value="rectangle">方块</option>
+                <option value="ellipse">圆形</option>
+                <option value="diamond">菱形</option>
+                <option value="hexagon">六边形</option>
+              </select>
+            </label>
+            <label>
+              <span>颜色</span>
+              <input id="graph-node-color" type="color" value="#171f1c" />
+            </label>
+          </div>
+          <div class="graph-edge-editor">
+            <div class="graph-edge-row">
+              <label>
+                <span>连到节点</span>
+                <select id="graph-edge-target"></select>
+              </label>
+              <label>
+                <span>关系</span>
+                <select id="graph-edge-type">
+                  <option value="relates">相关</option>
+                  <option value="causes">推动</option>
+                  <option value="blocks">阻碍</option>
+                  <option value="foreshadows">伏笔</option>
+                  <option value="reveals">揭示</option>
+                  <option value="parallels">并行</option>
+                  <option value="conflicts">冲突</option>
+                </select>
+              </label>
+              <label>
+                <span>标签</span>
+                <input id="graph-edge-label" type="text" placeholder="可选" />
+              </label>
+              <button id="graph-edge-add" class="btn-sm" type="button">连线</button>
+            </div>
+            <div id="graph-edge-list" class="graph-edge-list"></div>
+          </div>
+          <textarea id="graph-node-editor" rows="2" placeholder="选中节点后，这里会显示可修改内容。"></textarea>
+          <div class="graph-node-actions">
+            <button id="graph-node-add" class="btn-sm" type="button">新增节点</button>
+            <button id="graph-node-save" class="btn-sm" type="button">保存节点</button>
+            <button id="graph-node-delete" class="btn-sm danger" type="button">删除节点</button>
+          </div>
+          <div id="graph-patch-preview" class="graph-patch-preview hidden">
+            <div class="graph-patch-head">
+              <strong>修改预览</strong>
+              <span id="graph-patch-summary">待应用</span>
+            </div>
+            <div class="graph-patch-grid">
+              <div><span>当前</span><pre id="graph-patch-before"></pre></div>
+              <div><span>建议</span><textarea id="graph-patch-after" rows="3"></textarea></div>
+            </div>
+            <div class="graph-patch-actions">
+              <button id="graph-patch-cancel" class="btn-sm" type="button">取消</button>
+              <button id="graph-patch-apply" class="btn-sm" type="button">应用修改</button>
+            </div>
+          </div>
+          <div class="graph-review-input-row">
+            <textarea id="graph-ai-prompt" rows="2" placeholder="对选中位置提出修改要求..."></textarea>
+            <button id="graph-ai-apply" class="btn-primary" type="button">预览</button>
+          </div>
+        </div>
+      </div>
+      <!-- Milkdown 编辑器挂载点 -->
+      <div id="milkdown-host" class="milkdown-host hidden"></div>
+      <!-- 纯文本/图片预览挂载点 -->
+      <div id="preview-content" class="preview-content hidden"></div>
+    </div>
+    <footer class="editor-statusbar" id="editor-statusbar">
+      <span id="editor-filename">未打开文件</span>
+      <span id="editor-info"></span>
+    </footer>
+  </section>
+
+  <div class="layout-resizer" data-left="editor" data-right="files" role="separator" aria-orientation="vertical" aria-label="调整编辑栏和目录栏宽度" title="拖动调整宽度，双击复位"></div>
+
+  <!-- ═════════════ 栏4：Agent 临时结果台（右侧） ═════════════ -->
+  <aside id="panel-files" class="panel panel-right agent-stage-panel">
+    <header class="agent-stage-head">
+      <div>
+        <strong>Agent 临时结果</strong>
+        <span id="agent-stage-subtitle">圈选内容后，可要求对应 Agent 返工。</span>
+      </div>
+      <button id="agent-stage-clear" class="btn-icon-sm" title="关闭 Agent 草台" aria-label="关闭">×</button>
+    </header>
+    <div id="agent-stage-list" class="agent-stage-list" aria-live="polite">
+      <div class="agent-stage-empty">
+        <strong>等待 Agent 输出</strong>
+        <span>生成下一章时，这里会依次显示章纲指令、文风调度、正文草稿和润色检查。</span>
+      </div>
+    </div>
+    <div class="agent-rework-box">
+      <label for="agent-rework-note">圈选修改意见</label>
+      <textarea id="agent-rework-note" rows="3" placeholder="选中右侧某段内容后，写下你希望对应 Agent 怎么改..."></textarea>
+      <div class="agent-rework-actions">
+        <button id="agent-rework-send" class="btn-primary" type="button">继续返工</button>
+        <button id="agent-stage-approve" class="btn-secondary" type="button">确认通过</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ═════════════ 弹窗层：设置中心 ═════════════ -->
+  <div id="modal-config" class="modal-overlay hidden">
+    <div class="modal-box modal-lg settings-modal">
+      <div class="modal-head">
+        <h3>⚙️ 设置中心</h3>
+        <button id="modal-config-close" class="btn-close">✕</button>
+      </div>
+      <div class="settings-tabs">
+        <button class="settings-tab active" data-settings-tab="model">模型</button>
+        <button class="settings-tab" data-settings-tab="embedding">向量模型</button>
+        <button class="settings-tab" data-settings-tab="appearance">外观</button>
+        <button class="settings-tab" data-settings-tab="skills">Agent Skills</button>
+        <button class="settings-tab" data-settings-tab="author-memory">作者记忆</button>
+        <button class="settings-tab" data-settings-tab="materials">素材中心</button>
+        <button class="settings-tab" data-settings-tab="mcp">MCP 插件</button>
+      </div>
+      <div class="modal-body settings-body">
+        <section class="settings-page active" data-settings-page="model">
+        <!-- 模式切换 -->
+        <div class="cfg-mode-row">
+          <label class="cfg-mode-label">
+            <input type="radio" name="cfg-mode" id="cfg-mode-unified" value="unified" checked />
+            统一模型
+          </label>
+          <label class="cfg-mode-label">
+            <input type="radio" name="cfg-mode" id="cfg-mode-agents" value="per-agent" />
+            分 Agent 配置
+          </label>
+        </div>
+
+        <!-- 统一模式 -->
+        <div id="cfg-unified-panel" class="cfg-panel">
+          <div class="form-group">
+            <label>API 地址</label>
+            <input id="cfg-url" type="text" placeholder="https://api.openai.com/v1" value="" />
+          </div>
+          <div class="form-group">
+            <label>
+              <span>模型名称</span>
+              <button id="cfg-fetch-models" class="btn-mini" type="button">🔍 获取模型列表</button>
+            </label>
+            <input id="cfg-model" type="text" placeholder="可手填，或点上方按钮从列表选择" value="" autocomplete="off" />
+            <div id="cfg-models-box" class="models-box hidden">
+              <div class="models-box-head">
+                <span id="cfg-models-status" class="models-status">填写 API 地址和 Key 后点击获取</span>
+                <input id="cfg-models-filter" type="text" placeholder="过滤模型…" class="models-filter" autocomplete="off" />
+              </div>
+              <div id="cfg-models-list" class="models-list"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>API Key</label>
+            <input id="cfg-key" type="password" placeholder="sk-..." value="" />
+          </div>
+          <div class="form-group">
+            <label>提供商类型</label>
+            <select id="cfg-provider">
+              <option value="openai">OpenAI 兼容</option>
+              <option value="anthropic">Anthropic Claude</option>
+              <option value="local">本地 Ollama</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 分 Agent 模式 -->
+        <div id="cfg-agents-panel" class="cfg-panel hidden">
+          <div class="cfg-agents-tabs">
+            <button class="cfg-agent-tab active" data-agent="director">Director</button>
+            <button class="cfg-agent-tab" data-agent="inspiration">Inspiration</button>
+            <button class="cfg-agent-tab" data-agent="explorer">Explorer</button>
+            <button class="cfg-agent-tab" data-agent="writer">Writer</button>
+            <button class="cfg-agent-tab" data-agent="polisher">Polisher</button>
+          </div>
+          <div class="cfg-agents-body">
+            <div class="cfg-agent-desc" id="cfg-agent-desc">Director：导演，决定章节结构、节奏与视角。</div>
+            <div class="form-group">
+              <label>API 地址</label>
+              <input id="cfg-agent-url" type="text" placeholder="https://api.openai.com/v1" value="" />
+            </div>
+            <div class="form-group">
+              <label>
+                <span>模型名称</span>
+                <button id="cfg-agent-fetch-models" class="btn-mini" type="button">🔍 获取模型列表</button>
+              </label>
+              <input id="cfg-agent-model" type="text" placeholder="可手填，或点上方按钮从列表选择" value="" autocomplete="off" />
+              <div id="cfg-agent-models-box" class="models-box hidden">
+                <div class="models-box-head">
+                  <span id="cfg-agent-models-status" class="models-status">填写 API 地址和 Key 后点击获取</span>
+                  <input id="cfg-agent-models-filter" type="text" placeholder="过滤模型…" class="models-filter" autocomplete="off" />
+                </div>
+                <div id="cfg-agent-models-list" class="models-list"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>API Key</label>
+              <input id="cfg-agent-key" type="password" placeholder="sk-..." value="" />
+            </div>
+            <div class="form-row">
+              <div class="form-group flex-1">
+                <label>提供商类型</label>
+                <select id="cfg-agent-provider">
+                  <option value="openai">OpenAI 兼容</option>
+                  <option value="anthropic">Anthropic Claude</option>
+                  <option value="local">本地 Ollama</option>
+                </select>
+              </div>
+              <div class="form-group flex-1">
+                <label>Temperature</label>
+                <input id="cfg-agent-temperature" type="number" step="0.1" min="0" max="2" value="0.7" />
+              </div>
+            </div>
+          </div>
+        </div>
+        </section>
+        <section class="settings-page" data-settings-page="embedding">
+          <div class="settings-panel embedding-panel">
+            <div class="settings-panel-head">
+              <div>
+                <h4>向量模型 / 检索配置</h4>
+                <p>用于当前小说的设定、章节、角色档案检索。本地模式会优先使用本机可用项目和模型，第三方模式再填写 API。</p>
+              </div>
+              <button id="embedding-rebuild-index" class="btn-mini" type="button">重建当前小说索引</button>
+            </div>
+            <div class="embedding-mode-row" role="radiogroup" aria-label="向量模型来源">
+              <label class="embedding-mode-option">
+                <input id="cfg-embedding-provider-local" type="radio" name="cfg-embedding-provider" value="local" checked />
+                <span>本地模型</span>
+              </label>
+              <label class="embedding-mode-option">
+                <input id="cfg-embedding-provider-third-party" type="radio" name="cfg-embedding-provider" value="third-party" />
+                <span>第三方 API</span>
+              </label>
+            </div>
+            <div class="memory-grid material-form-grid">
+              <div class="memory-field embedding-third-party-field">
+                <label>Embedding API 地址</label>
+                <input id="cfg-embedding-url" type="text" placeholder="https://api.openai.com/v1" autocomplete="off" />
+              </div>
+              <div class="memory-field embedding-third-party-field">
+                <label>API Key</label>
+                <input id="cfg-embedding-key" type="password" placeholder="sk-..." autocomplete="off" />
+              </div>
+              <div class="memory-field embedding-local-field">
+                <label>本地项目</label>
+                <select id="cfg-embedding-local-project">
+                  <option value="auto">自动选择可用本地检索服务</option>
+                  <option value="qmd">NovelAgent QMD 本地索引</option>
+                  <option value="ollama">Ollama Embedding 服务</option>
+                  <option value="custom-local">自定义本地服务</option>
+                </select>
+              </div>
+              <div class="memory-field">
+                <label>向量模型名称</label>
+                <select id="cfg-embedding-model-preset">
+                  <option value="bge-m3">bge-m3</option>
+                  <option value="nomic-embed-text">nomic-embed-text</option>
+                  <option value="text-embedding-3-small">text-embedding-3-small</option>
+                  <option value="text-embedding-3-large">text-embedding-3-large</option>
+                  <option value="custom">自定义</option>
+                </select>
+                <input id="cfg-embedding-model" type="text" placeholder="选择自定义时填写模型名" autocomplete="off" />
+              </div>
+              <div class="memory-field">
+                <label>检索 Top K</label>
+                <input id="cfg-embedding-topk" type="number" min="1" max="30" value="8" />
+              </div>
+              <div class="memory-field full">
+                <label>检索范围</label>
+                <div class="embedding-scope-grid">
+                  <label><input id="cfg-embedding-scope-settings" type="checkbox" checked /> 作品设定</label>
+                  <label><input id="cfg-embedding-scope-chapters" type="checkbox" checked /> 章节正文</label>
+                  <label><input id="cfg-embedding-scope-characters" type="checkbox" checked /> 角色档案</label>
+                  <label><input id="cfg-embedding-scope-materials" type="checkbox" /> 全局素材</label>
+                </div>
+              </div>
+            </div>
+            <div id="embedding-status" class="memory-validation ok">向量配置会保存到本机浏览器，后续接入后端检索时直接读取。</div>
+          </div>
+        </section>
+        <section class="settings-page" data-settings-page="appearance">
+          <div class="settings-panel appearance-panel">
+            <div class="settings-panel-head appearance-hero">
+              <div>
+                <h4>界面外观</h4>
+                <p>选择墨核 Studio 的创作环境。主题会影响主界面、设置中心和长时间写作时的阅读舒适度。</p>
+              </div>
+              <span class="appearance-badge">Mohe Studio</span>
+            </div>
+            <div class="appearance-layout">
+              <div class="appearance-options">
+                <div class="appearance-section-title">主题模式</div>
+                <div class="theme-choice-group" role="radiogroup" aria-label="主题模式">
+                  <label class="theme-choice">
+                    <input type="radio" name="theme-mode" value="system" id="theme-system" checked />
+                    <span>
+                      <strong>跟随系统</strong>
+                      <small>自动匹配系统明暗，适合日常切换。</small>
+                    </span>
+                  </label>
+                  <label class="theme-choice">
+                    <input type="radio" name="theme-mode" value="dark" id="theme-dark" />
+                    <span>
+                      <strong>墨色夜读</strong>
+                      <small>近黑背景、铜金高亮，适合长时间创作。</small>
+                    </span>
+                  </label>
+                  <label class="theme-choice">
+                    <input type="radio" name="theme-mode" value="light" id="theme-light" />
+                    <span>
+                      <strong>纸页浅色</strong>
+                      <small>暖白纸面，适合白天审稿和校对。</small>
+                    </span>
+                  </label>
+                </div>
+              </div>
+              <aside class="appearance-preview" aria-label="界面预览">
+                <div class="preview-shell">
+                  <div class="preview-sidebar">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                  <div class="preview-stage">
+                    <div class="preview-topline"></div>
+                    <div class="preview-title">墨核 Studio</div>
+                    <div class="preview-text"></div>
+                    <div class="preview-text short"></div>
+                    <div class="preview-command">
+                      <span>输入创作指令...</span>
+                      <i></i>
+                    </div>
+                  </div>
+                  <div class="preview-context">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                </div>
+                <div class="appearance-notes">
+                  <strong>当前风格</strong>
+                  <p>左侧导航、中央创作舞台、右侧上下文面板保持同一套墨色与铜金语言。</p>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </section>
+        <section class="settings-page" data-settings-page="skills">
+          <div class="settings-panel">
+            <div class="settings-panel-head">
+              <div>
+                <h4>Agent Skill 管理</h4>
+                <p id="settings-skills-summary">等待扫描本机 Skills</p>
+              </div>
+              <button id="settings-skills-refresh" class="btn-mini" type="button">刷新</button>
+            </div>
+            <div id="settings-skill-overview" class="settings-overview-grid"></div>
+            <div id="settings-agent-tabs" class="settings-agent-row" role="tablist" aria-label="Agent Skill 绑定">
+              <button class="settings-agent-tab active" data-agent="director" type="button">Director</button>
+              <button class="settings-agent-tab" data-agent="inspiration" type="button">Inspiration</button>
+              <button class="settings-agent-tab" data-agent="explorer" type="button">Explorer</button>
+              <button class="settings-agent-tab" data-agent="writer" type="button">Writer</button>
+              <button class="settings-agent-tab" data-agent="polisher" type="button">Polisher</button>
+            </div>
+            <input id="settings-skill-search" class="settings-search" type="text" placeholder="搜索 Skill 名称、来源或描述" autocomplete="off" />
+            <div id="settings-skill-list" class="settings-skill-list">
+              <div class="settings-loading">等待扫描...</div>
+            </div>
+          </div>
+        </section>
+        <section class="settings-page" data-settings-page="author-memory">
+          <div class="settings-panel author-memory-panel">
+            <div class="settings-panel-head">
+              <div>
+                <h4>作者长期记忆</h4>
+                <p id="author-memory-summary">只给总控参考作者偏好、文风习惯和跨小说素材，不覆盖当前小说事实。</p>
+              </div>
+              <div class="author-memory-actions">
+                <button id="author-memory-refresh" class="btn-mini" type="button">重新读取</button>
+                <button id="author-memory-toggle-raw" class="btn-mini" type="button">JSON</button>
+              </div>
+            </div>
+            <div id="author-memory-status" class="memory-validation ok">打开本页后读取作者长期记忆。</div>
+            <div id="author-memory-form" class="author-memory-form">
+              <div class="author-memory-columns">
+                <div class="memory-card">
+                  <div class="memory-card-head"><div class="memory-card-title">作者偏好</div></div>
+                  <div class="memory-field full">
+                    <label>文风偏好</label>
+                    <textarea data-author-memory-field="author_preferences.style" placeholder="一行一条，例如：悬疑压迫逐步转温馨治愈"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>节奏习惯</label>
+                    <textarea data-author-memory-field="author_preferences.pacing" placeholder="一行一条，例如：章尾留轻钩子，不硬转大危机"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>禁用/避雷</label>
+                    <textarea data-author-memory-field="author_preferences.taboo" placeholder="一行一条，例如：不要把素材技法写成小说事实"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>修订备注</label>
+                    <textarea data-author-memory-field="author_preferences.revision_notes" placeholder="一行一条，记录长期修订习惯"></textarea>
+                  </div>
+                </div>
+                <div class="memory-card">
+                  <div class="memory-card-head"><div class="memory-card-title">跨小说素材</div></div>
+                  <div class="memory-field full">
+                    <label>对话模式</label>
+                    <textarea data-author-memory-field="reusable_materials.dialogue_patterns" placeholder="一行一条，可复用的对话节奏或口吻方法"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>情绪用词</label>
+                    <textarea data-author-memory-field="reusable_materials.emotion_words" placeholder="一行一条，可复用情绪词或表达方向"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>描写方法</label>
+                    <textarea data-author-memory-field="reusable_materials.description_methods" placeholder="一行一条，可复用的场景/动作/氛围描写方法"></textarea>
+                  </div>
+                  <div class="author-memory-meta">
+                    <span id="author-memory-source">存储位置：未读取</span>
+                    <span id="author-memory-updated">更新时间：未读取</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <textarea id="author-memory-raw" class="author-memory-raw hidden" spellcheck="false"></textarea>
+          </div>
+        </section>
+        <section class="settings-page" data-settings-page="materials">
+          <div class="settings-panel material-center-panel">
+            <div class="settings-panel-head">
+              <div>
+                <h4>素材处理中心</h4>
+                <p id="material-center-summary">跨小说沉淀对话、情绪、描写、节奏和冲突技法；素材只提供写法，不覆盖小说事实。</p>
+              </div>
+              <div class="material-actions">
+                <button id="material-archive-toggle" class="btn-mini" type="button" aria-pressed="false">归档</button>
+                <button id="material-refresh" class="btn-mini" type="button">刷新</button>
+                <button id="material-new" class="btn-mini" type="button">新建素材</button>
+              </div>
+            </div>
+            <div id="material-status" class="memory-validation ok">打开本页后读取全局素材库。</div>
+            <div class="material-center-layout">
+              <aside class="material-category-panel">
+                <div class="material-panel-title">分类</div>
+                <div id="material-category-list" class="material-category-list">
+                  <div class="settings-loading">等待读取...</div>
+                </div>
+              </aside>
+              <section class="material-list-panel">
+                <div class="material-search-row">
+                  <input id="material-search" class="settings-search" type="text" placeholder="搜索标题、内容、技法或标签" autocomplete="off" />
+                </div>
+                <div id="material-list" class="material-list">
+                  <div class="settings-loading">选择分类后加载素材。</div>
+                </div>
+              </section>
+              <section class="material-editor-panel">
+                <div class="material-panel-title">素材编辑</div>
+                <input id="material-id" type="hidden" />
+                <div class="memory-grid material-form-grid">
+                  <div class="memory-field">
+                    <label>分类</label>
+                    <select id="material-category"></select>
+                  </div>
+                  <div class="memory-field">
+                    <label>标题</label>
+                    <input id="material-title" type="text" placeholder="例如：对话压迫感" />
+                  </div>
+                  <div class="memory-field full">
+                    <label>原始素材 / 摘录</label>
+                    <textarea id="material-content" placeholder="粘贴素材、拆文片段或图片分析结果"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>可复用模式</label>
+                    <textarea id="material-pattern" placeholder="把素材抽象成可迁移的写法，不记录当前小说事实"></textarea>
+                  </div>
+                  <div class="memory-field">
+                    <label>适用场景</label>
+                    <textarea id="material-scenes" placeholder="一行一条"></textarea>
+                  </div>
+                  <div class="memory-field">
+                    <label>标签</label>
+                    <textarea id="material-tags" placeholder="一行一条"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>风险提示</label>
+                    <textarea id="material-risk" placeholder="例如：不要照搬原文；不要覆盖角色事实"></textarea>
+                  </div>
+                  <div class="memory-field full">
+                    <label>来源</label>
+                    <input id="material-source" type="text" placeholder="文件名、网页、手动输入或 Inspiration" />
+                  </div>
+                  <div class="memory-field full">
+                    <label>附件</label>
+                    <div id="material-attachments" class="material-attachment-list">暂无附件</div>
+                  </div>
+                  <div class="memory-field full material-binding-section">
+                    <label>绑定复用目标</label>
+                    <div class="material-binding-grid">
+                      <textarea id="material-bind-characters" placeholder="绑定角色，一行一个；只作为写法参考"></textarea>
+                      <textarea id="material-bind-chapters" placeholder="绑定章节，一行一个，例如：12 或 chapter_12.md"></textarea>
+                      <textarea id="material-bind-scenes" placeholder="绑定场景，一行一个，例如：雨夜对峙"></textarea>
+                      <textarea id="material-bind-notes" placeholder="绑定备注：说明何时适合复用，不写小说事实"></textarea>
+                    </div>
+                  </div>
+                </div>
+                <div class="material-editor-actions">
+                  <button id="material-save" class="btn-primary" type="button">保存素材</button>
+                  <button id="material-copy-pattern" class="btn-secondary" type="button" disabled>复制素材</button>
+                  <button id="material-insert-chat" class="btn-secondary" type="button" disabled>插入聊天</button>
+                  <button id="material-bind-save" class="btn-secondary" type="button" disabled>保存绑定</button>
+                  <button id="material-clear" class="btn-secondary" type="button">清空</button>
+                  <button id="material-restore" class="btn-secondary restore" type="button" disabled hidden>恢复素材</button>
+                  <button id="material-delete" class="btn-secondary archive" type="button" disabled>归档素材</button>
+                </div>
+                <div id="material-bindings-overview" class="material-bindings-overview">
+                  <div class="material-panel-title">当前小说绑定总览</div>
+                  <div id="material-bindings-summary" class="material-bindings-summary">选择小说项目后显示绑定关系。</div>
+                  <div id="material-bindings-list" class="material-bindings-list"></div>
+                </div>
+                <div class="material-import-box">
+                  <div class="material-panel-title">快速导入</div>
+                  <textarea id="material-import-text" placeholder="粘贴一段素材，或粘贴 JSON / JSON 数组。纯文本会按当前分类入库。"></textarea>
+                  <div class="material-editor-actions">
+                    <button id="material-import" class="btn-secondary" type="button">导入到素材库</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+        <section class="settings-page" data-settings-page="mcp">
+          <div class="settings-panel">
+            <div class="settings-panel-head">
+              <div>
+                <h4>MCP 插件管理</h4>
+                <p>由总控统一调度外部工具、长期记忆和模型服务。</p>
+              </div>
+              <button class="btn-mini" type="button" disabled>待接入</button>
+            </div>
+            <div id="settings-mcp-list" class="settings-mcp-list">
+              <div class="settings-mcp-item">
+                <div><strong>模型服务 MCP</strong><span>统一管理模型列表、供应商和密钥映射</span></div>
+                <em>未连接</em>
+              </div>
+              <div class="settings-mcp-item">
+                <div><strong>文件检索 MCP</strong><span>限定在当前小说目录内检索设定、章节和角色档案</span></div>
+                <em>未连接</em>
+              </div>
+              <div class="settings-mcp-item">
+                <div><strong>图谱渲染 MCP</strong><span>大纲图、情节图谱的结构化生成与回写</span></div>
+                <em>未连接</em>
+              </div>
+              <div class="settings-mcp-item">
+                <div><strong>长期记忆 MCP</strong><span>仅总控可读取作者偏好和跨作品长期记忆</span></div>
+                <em>未连接</em>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="modal-foot">
+        <button id="cfg-test" class="btn-secondary">测试连接</button>
+        <button id="cfg-save" class="btn-primary">保存设置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════ 弹窗层：下一章生成 ═════════════ -->
+  <div id="modal-workflow" class="modal-overlay hidden">
+    <div class="modal-box modal-sm">
+      <div class="modal-head"><h3>下一章生成</h3><button class="btn-close" onclick="this.closest('.modal-overlay').classList.add('hidden')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>章节号</label><input id="wf-chapter" type="number" min="1" value="1" /></div>
+        <div class="form-group"><label>本章输入</label><textarea id="wf-context" rows="5" placeholder="输入已有设定、上一章承接、本章目标、必须出现的信息点、禁止直写的感受词..."></textarea></div>
+        <div id="workflow-material-preview" class="material-context-preview hidden" aria-live="polite"></div>
+        <div class="form-group wf-advanced"><label>高级：运行编号（可选）</label><input id="wf-thread" type="text" placeholder="留空则自动生成" /></div>
+        <div class="chapter-gen-note">
+          <strong>目标</strong>
+          <span>先让总控拆出章纲指令卡，再由正文 Agent 按 4500-5000 字生成。右侧会显示各 Agent 临时结果，你确认后再进入下一步。</span>
+        </div>
+      </div>
+      <div class="modal-foot"><button id="wf-start" class="btn-primary">开始生成下一章</button></div>
+    </div>
+  </div>
+
+  <!-- ═════════════ 弹窗层：阶段确认 ═════════════ -->
+  <div id="modal-human-review" class="modal-overlay hidden">
+    <div class="modal-box modal-lg human-review-modal">
+      <div class="modal-head"><h3 id="human-review-title">⏸ 阶段确认</h3><button class="btn-close" onclick="this.closest('.modal-overlay').classList.add('hidden')">✕</button></div>
+      <div class="modal-body">
+        <div id="human-review-content" class="human-review-content"></div>
+        <div class="form-group"><label>确认意见 / 修改建议</label><textarea id="human-review-feedback" rows="4" placeholder="满意可直接通过；需要返工请写具体意见..."></textarea></div>
+      </div>
+      <div class="modal-foot">
+        <button id="human-review-reject" class="btn-secondary">驳回并修改</button>
+        <button id="human-review-approve" class="btn-primary">通过</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════ 弹窗层：新建小说 ═════════════ -->
+  <div id="modal-novel" class="modal-overlay hidden">
+    <div class="modal-box modal-sm">
+      <div class="modal-head"><h3>📕 新建小说</h3><button class="btn-close" onclick="this.closest('.modal-overlay').classList.add('hidden')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group"><label>书名</label><input id="novel-name" type="text" placeholder="我的新书" /></div>
+        <div class="form-group"><label>作者</label><input id="novel-author" type="text" placeholder="匿名" /></div>
+        <div class="form-group"><label>简介</label><textarea id="novel-desc" rows="3" placeholder="一句话简介..."></textarea></div>
+      </div>
+      <div class="modal-foot"><button id="novel-create-btn" class="btn-primary">创建</button></div>
+    </div>
+  </div>
+
+  <!-- ═════════════ 弹窗层：导入小说 ═════════════ -->
+  <div id="modal-import" class="modal-overlay hidden">
+    <div class="modal-box modal-sm">
+      <div class="modal-head"><h3>📥 导入已有小说</h3><button class="btn-close" onclick="this.closest('.modal-overlay').classList.add('hidden')">✕</button></div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>小说文件夹路径</label>
+          <input id="import-path" type="text" placeholder="D:/novel/我的小说" />
+          <small style="color:var(--text-dim);font-size:11px">Electron 桌面端可点击「选择文件夹」；浏览器端请手动填写绝对路径。</small>
+        </div>
+        <div class="form-group">
+          <label>
+            <input type="checkbox" id="import-init-structure" checked />
+            缺少「作品设定/章节正文/角色档案」结构时自动创建
+          </label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button id="import-browse-btn" class="btn-secondary">选择文件夹</button>
+        <button id="import-confirm-btn" class="btn-primary">导入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═════════════ 弹窗层：文件搜索 ═════════════ -->
+  <div id="modal-search" class="modal-overlay hidden">
+    <div class="modal-box modal-lg search-modal">
+      <div class="modal-head">
+        <h3>🔍 文件搜索</h3>
+        <button id="search-close-x" class="btn-close" type="button">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="search-toolbar">
+          <input id="search-input" class="search-input" type="text" placeholder="输入文件名、章节标题或正文关键词" autocomplete="off" />
+          <select id="search-scope" class="search-scope">
+            <option value="current-novel">当前小说项目</option>
+            <option value="current-dir">当前目录</option>
+            <option value="workspace">工作区根目录</option>
+          </select>
+          <button id="search-run" class="btn-primary" type="button">🔍 搜索</button>
+        </div>
+        <div id="search-root-label" class="search-root-label">搜索范围：-</div>
+        <div id="search-status" class="search-status">输入关键词后按回车，或直接点击搜索。</div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+      <div class="modal-foot">
+        <button id="search-close" class="btn-secondary" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<!-- vendor: marked + highlight.js 离线可用 -->
+<script src="/vendor/marked/marked.min.js" onerror="window.__noMarked=1"></script>
+<link rel="stylesheet" href="/vendor/hljs/styles/github-dark.min.css" onerror="window.__noHljs=1" />
+<script src="/vendor/hljs/highlight.js" onerror="window.__noHljs=1"></script>
+<script src="/vendor/cytoscape/cytoscape.min.js" onerror="window.__noCytoscape=1"></script>
+<script src="/i18n-dict.js" onerror="window.__noDict=1"></script>
+<script src="/i18n.js"></script>
+<script src="/app.js?v=workbench-memory-20260706"></script>
+</body>
+</html>

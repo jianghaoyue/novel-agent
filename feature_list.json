@@ -1,0 +1,136 @@
+{
+  "project": "Novel-Agent (多Agent小说写作系统)",
+  "description": "系统优化指南落地：从 MVP 走向生产可用阶段，涵盖人类中断、QMD记忆层、防幻觉、Fanbox集成及性能优化。",
+  "features": [
+    {
+      "id": "feat-01",
+      "category": "core_engine",
+      "priority": 1,
+      "description": "为 LangGraph 增加持久化与人类中断机制 (Interrupts)",
+      "file": "core/engine/orchestrator.py",
+      "steps": [
+        "引入 langgraph.checkpoint.memory.MemorySaver",
+        "在 compile 时添加 checkpointer",
+        "设置 interrupt_before=['director_eval_plot', 'director_final_review']"
+      ],
+      "passes": true,
+      "verification": "Orchestrator 在运行到 plot 评估前能正确暂停并保存状态"
+    },
+    {
+      "id": "feat-02",
+      "category": "core_engine",
+      "priority": 2,
+      "description": "改造 FastAPI 路由支持状态机控制与异步交互",
+      "file": "server.py",
+      "steps": [
+        "添加 POST /api/v1/generate/start 启动工作流",
+        "添加 GET /api/v1/generate/status/{thread_id} 获取状态",
+        "添加 POST /api/v1/generate/resume/{thread_id} 恢复工作流"
+      ],
+      "passes": true,
+      "verification": "可通过 curl 或 API 调试工具启动任务，并查看到任务处于中断状态等待 resume"
+    },
+    {
+      "id": "feat-03",
+      "category": "memory_layer",
+      "priority": 3,
+      "description": "拆分结构化记忆文件并模拟 QMD 投喂",
+      "file": "core/engine/orchestrator.py",
+      "steps": [
+        "创建基础 JSON 结构设计：character_models.json, timeline_summary.json, active_hooks.json",
+        "修改 orchestrator.py 中的上下文组装，从 mock 文件提取局部信息而非全量 raw_context"
+      ],
+      "passes": true,
+      "verification": "生成 Task Card 时，能正确注入从 JSON 提取的对应角色与情节信息"
+    },
+    {
+      "id": "feat-04",
+      "category": "prompt_engineering",
+      "priority": 4,
+      "description": "严格执行 Forbidden Knowledge (信息隔离) Prompt",
+      "file": "core/agents/explorer.py",
+      "steps": [
+        "修改 Explorer 和 Writer 的 system prompt，将 forbidden_knowledge 转化为强指令",
+        "增加违反设定的惩罚提示"
+      ],
+      "passes": true,
+      "verification": "输出的 Prompt 中明确包含【绝对禁区】段落"
+    },
+    {
+      "id": "feat-05",
+      "category": "agent_specialization",
+      "priority": 5,
+      "description": "强化 Writer Agent 角色代入与 Inner Monologue",
+      "file": "core/agents/writer.py",
+      "steps": [
+        "要求生成正文前先使用 <inner_monologue> 标签输出角色心理活动",
+        "正则提取正文部分并过滤掉 monologue 标签内容"
+      ],
+      "passes": true,
+      "verification": "Writer 生成的内容包含先思考后表达的结构，最终输出剔除内心情境"
+    },
+    {
+      "id": "feat-06",
+      "category": "agent_specialization",
+      "priority": 6,
+      "description": "建立 Director Agent 幻觉防火墙校验",
+      "file": "core/engine/orchestrator.py",
+      "steps": [
+        "在 director_eval_plot 节点中增加对比 timeline.json 的自动化验证",
+        "发现幻觉时自动触发 rework 返回 explorer 节点，不暴露给人类"
+      ],
+      "passes": true,
+      "verification": "当 explorer 生成矛盾剧情时，日志显示 director 自动打回重写"
+    },
+    {
+      "id": "feat-07",
+      "category": "frontend_ui",
+      "priority": 7,
+      "description": "Fanbox 界面集成：可视化文件状态 (Ripple Effect)",
+      "file": "public/app.js",
+      "steps": [
+        "监听后端的草稿生成流，实现实时文本打字机效果",
+        "在大纲树左侧导航增加闪烁/更新动效"
+      ],
+      "passes": true,
+      "verification": "后端写入/更新文件时，前端视图能实时更新和闪烁"
+    },
+    {
+      "id": "feat-08",
+      "category": "frontend_ui",
+      "priority": 8,
+      "description": "编辑器内渲染 Polisher 的去AI味批注 (Diff UI)",
+      "file": "public/vendor/milkdown/",
+      "steps": [
+        "解析 Polisher 输出的 JSON 补丁或 Diff",
+        "在编辑器文本上显示错误标记，支持 Hover 提示和 Accept 交互"
+      ],
+      "passes": true,
+      "verification": "能高亮 AI 味词汇并点击采纳替换"
+    },
+    {
+      "id": "feat-09",
+      "category": "optimization",
+      "priority": 9,
+      "description": "模型分级调度 (Model Routing)",
+      "file": "core/models/provider.py",
+      "steps": [
+        "根据不同 Agent 动态切换不同级别的模型 (Director->Sonnet, Explorer->GPT-4o, Polisher->GPT-4o-mini)"
+      ],
+      "passes": true,
+      "verification": "Agent 实例化或调用时传递的模型名称符合策略配置"
+    },
+    {
+      "id": "feat-10",
+      "category": "optimization",
+      "priority": 10,
+      "description": "集成 Prompt Caching (针对 Anthropic/长文本)",
+      "file": "core/models/provider.py",
+      "steps": [
+        "为系统设定、文风规则等不变的大段文本增加 cache-control 特性"
+      ],
+      "passes": true,
+      "verification": "Anthropic API 调用正确传递 cache 控制参数"
+    }
+  ]
+}

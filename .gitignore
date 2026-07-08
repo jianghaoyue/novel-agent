@@ -1,0 +1,52 @@
+# ===== local secrets / runtime config =====
+config.json
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ===== dependencies =====
+node_modules/
+
+# ===== logs / runtime output =====
+*.log
+debug.log
+node-server.log
+node-server-err.log
+py-server.log
+py-server-err.log
+output/
+test-results/
+tmp/
+.playwright-cli/
+
+# ===== Python / tool cache =====
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+
+# ===== build artifacts =====
+dist/
+*.egg-info/
+.next/
+.cache/
+1.7.4
+
+# ===== generated or personal novel assets =====
+novel/
+全局素材库/
+docs/new/
+docs/sb/
+docs/test-import-novel/
+docs/test-import-novel2/
+docs/井底月光/
+
+# ===== system temp files =====
+.DS_Store
+Thumbs.db
+*.swp
+*.swo

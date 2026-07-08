@@ -1,0 +1,83 @@
+{
+  "providers": {
+    "openai": {
+      "api_key": "YOUR_OPENAI_API_KEY",
+      "base_url": "https://api.openai.com/v1",
+      "models": [
+        "gpt-4o",
+        "gpt-4o-mini",
+        "o3"
+      ]
+    },
+    "anthropic": {
+      "api_key": "YOUR_ANTHROPIC_API_KEY",
+      "base_url": "https://api.anthropic.com",
+      "models": [
+        "claude-3-5-sonnet-20241022",
+        "claude-3-5-haiku"
+      ]
+    },
+    "local": {
+      "type": "ollama",
+      "base_url": "http://localhost:11434",
+      "models": [
+        "qwen2.5:72b",
+        "llama3.1:70b"
+      ]
+    }
+  },
+  "agent_models": {
+    "inspiration": {
+      "provider": "openai",
+      "model": "gpt-4o",
+      "temperature": 0.9
+    },
+    "director": {
+      "provider": "anthropic",
+      "model": "claude-3-5-sonnet-20241022",
+      "temperature": 0.7
+    },
+    "explorer": {
+      "provider": "anthropic",
+      "model": "claude-3-5-sonnet-20241022",
+      "temperature": 0.85
+    },
+    "writer": {
+      "provider": "anthropic",
+      "model": "claude-3-5-sonnet-20241022",
+      "temperature": 0.8
+    },
+    "polisher": {
+      "provider": "openai",
+      "model": "gpt-4o-mini",
+      "temperature": 0.6
+    }
+  },
+  "embedding": {
+    "provider": "hash",
+    "model": "",
+    "dimensions": 256,
+    "batch_size": 16,
+    "fallback_hash": true,
+    "notes": "仅供 lite fallback 使用。provider 可选 hash/local/api。local 使用 sentence-transformers 模型名或本地路径；api 使用 LiteLLM embedding model，可填写 base_url/api_key。低配电脑建议先用 hash 或小型本地模型。"
+  },
+  "qmd": {
+    "backend": "lite",
+    "mode": "http",
+    "server_url": "http://127.0.0.1:18765",
+    "cli": "qmd",
+    "auto_index": false,
+    "timeout_seconds": 4,
+    "fallback": "lite",
+    "endpoint_order": [
+      "/vsearch",
+      "/search",
+      "/query"
+    ],
+    "notes": "backend=hammercui 时优先使用 hammercui/qmd-python-cuda 外部引擎；不可用时自动回落到项目内 lite 检索。低配电脑建议让 QMD 作为外部服务或 API 侧向量化，不在本机跑 CUDA。"
+  },
+  "budget": {
+    "monthly_limit_usd": 50,
+    "per_chapter_warn_usd": 2
+  }
+}

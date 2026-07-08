@@ -1,0 +1,2 @@
+cytoscape@3.34.0
+https://unpkg.com/cytoscape@3.34.0/dist/cytoscape.min.js

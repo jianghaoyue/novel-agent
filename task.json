@@ -1,0 +1,70 @@
+{
+  "project": "Novel-Agent (多Agent小说写作系统)",
+  "version": "1.0",
+  "created": "2026-06-16",
+  "updated": "2026-06-16",
+  "methodology": "Effective harnesses for long-running agents (https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents)",
+  "description": "将小说写作系统从 MVP 状态演进为带有强大中断、状态机、QMD和UI交互的生产级可用系统。",
+  "status": "in_progress",
+
+  "harness": {
+    "initializer_done": true,
+    "files": {
+      "feature_list": "feature_list.json",
+      "progress_log": "progress.txt",
+      "init_script": "init.sh"
+    },
+    "rules": [
+      "每个会话只做 1-2 个功能，不要贪多",
+      "开始前先运行 bash init.sh 了解当前状态",
+      "读取 progress.txt 获取上次进度",
+      "读取 feature_list.json 找到下一个优先级最高的未完成功能",
+      "完成后更新 feature_list.json 的 passes 字段",
+      "每次完成功能后 git commit",
+      "会话结束前更新 progress.txt",
+      "只修改 passes 字段，不要删除或编辑其他字段"
+    ]
+  },
+
+  "milestones": [
+    {
+      "name": "核心引擎与中断机制",
+      "feature_ids": ["feat-01", "feat-02"],
+      "status": "pending",
+      "description": "允许系统在中途暂停，由人类干预审核"
+    },
+    {
+      "name": "QMD与Agent专门化",
+      "feature_ids": ["feat-03", "feat-04", "feat-05", "feat-06"],
+      "status": "pending",
+      "description": "解决幻觉和OOC，提升代入感"
+    },
+    {
+      "name": "产品化集成与优化",
+      "feature_ids": ["feat-07", "feat-08", "feat-09", "feat-10"],
+      "status": "pending",
+      "description": "FanboxUI整合与Token优化"
+    }
+  ],
+
+  "files_to_modify": [
+    "core/engine/orchestrator.py",
+    "server.py",
+    "core/memory/*",
+    "core/agents/*",
+    "public/*"
+  ],
+
+  "summary": {
+    "total_features": 10,
+    "categories": {
+      "core_engine": 2,
+      "memory_layer": 1,
+      "prompt_engineering": 1,
+      "agent_specialization": 2,
+      "frontend_ui": 2,
+      "optimization": 2
+    },
+    "estimated_files_to_edit": 8
+  }
+}

@@ -1,0 +1,93 @@
+{
+  "name": "novel-agent",
+  "version": "1.8.2",
+  "description": "Local multi-agent novel writing workspace with PocketFlow workflow, QMD memory, skills, MCP, and graph workbench.",
+  "bin": {
+    "novel-agent": "server.js",
+    "fanbox": "server.js"
+  },
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "node server.js",
+    "smoke:api": "node test_material_character_api.js",
+    "audit:frontend": "node test_frontend_visual_audit.js",
+    "app": "electron .",
+    "dist:win": "cross-env NODE_OPTIONS=--max-old-space-size=4096 electron-builder --win",
+    "rebuild": "electron-rebuild -f -w node-pty",
+    "build:milkdown": "esbuild src-vendor/milkdown-entry.js --bundle --format=iife --minify --outfile=public/vendor/milkdown/milkdown.js --loader:.svg=dataurl --loader:.woff=file --loader:.woff2=file --loader:.ttf=file --loader:.eot=file --asset-names=[name]",
+    "build:hljs": "esbuild src-vendor/hljs-entry.js --bundle --format=iife --minify --outfile=public/vendor/hljs/highlight.js && cp node_modules/marked/marked.min.js public/vendor/marked/marked.min.js && cp node_modules/highlight.js/styles/github-dark.min.css node_modules/highlight.js/styles/github.min.css public/vendor/hljs/styles/",
+    "check:vendor-patch": "grep -q '20===e.keyCode||229===e.keyCode' public/vendor/xterm/xterm.js",
+    "predist": "npm run check:vendor-patch",
+    "dist": "electron-builder --mac"
+  },
+  "build": {
+    "appId": "com.novel.writing",
+    "productName": "小说写作系统",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "asar": false,
+    "npmRebuild": false,
+    "files": [
+      "electron/**/*",
+      "public/**/*",
+      "server.js",
+      "package.json",
+      "node_modules/**/*",
+      "!node_modules/{@milkdown,esbuild,electron-builder,@electron,highlight.js,marked,monaco-editor}/**",
+      "!node_modules/.cache/**"
+    ],
+    "win": {
+      "target": [
+        { "target": "dir", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false
+    },
+    "mac": {
+      "category": "public.app-category.developer-tools",
+      "icon": "build/icon.icns",
+      "identity": "Apple Development: chen yunfei (FG7WYU86RP)",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": "arm64"
+        }
+      ]
+    },
+    "dmg": {
+      "title": "小说写作系统",
+      "writeUpdateInfo": false
+    }
+  },
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-unicode11": "^0.9.0",
+    "@xterm/addon-webgl": "^0.18.0",
+    "@xterm/xterm": "^5.5.0",
+    "node-pty": "^1.0.0"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^3.7.0",
+    "@milkdown/crepe": "^7.21.2",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.28.0",
+    "highlight.js": "^11.11.1",
+    "marked": "^12.0.2",
+    "monaco-editor": "^0.52.2"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,20 @@
+{
+  "name": "reader-market-search",
+  "agent": "director",
+  "version": "1.0.0",
+  "description": "Search and synthesize genre, reader appetite, selling points, hooks, and risks for web-fiction planning.",
+  "entry": "scripts/search.js",
+  "inputs": {
+    "query": "Novel idea, genre, title, or comparable works.",
+    "genre": "Optional genre label.",
+    "context": "Optional story or chapter context."
+  },
+  "outputs": {
+    "genre": "Detected or provided genre.",
+    "reader_profile": "Target reader appetite.",
+    "selling_points": "Reader-facing selling points.",
+    "hooks": "Useful hook patterns.",
+    "risks": "Reader risks and genre mismatch warnings.",
+    "director_note": "Compact note for Director context."
+  }
+}

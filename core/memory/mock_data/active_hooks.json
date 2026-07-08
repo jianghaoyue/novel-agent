@@ -1,0 +1,22 @@
+{
+  "active_hooks": [
+    {
+      "hook_id": "H-001",
+      "hook_type": "伏笔",
+      "description": "陆昭手腕上若隐若现的红线究竟是什么，它为何会与他的失忆相关联？",
+      "status": "unresolved"
+    },
+    {
+      "hook_id": "H-002",
+      "hook_type": "悬念",
+      "description": "神秘考官为何要暗中试探刚通过外门筛选的陆昭？他口中「拥有红线潜质的特殊血脉」指的又是什么？",
+      "status": "active_in_current_chapter"
+    },
+    {
+      "hook_id": "H-003",
+      "hook_type": "伏笔",
+      "description": "陆昭醒来时身处黑暗森林，他是如何来到这里的、失去的那部分记忆里藏着什么？",
+      "status": "unresolved"
+    }
+  ]
+}

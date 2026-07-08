@@ -1,0 +1,542 @@
+========================================
+  Novel-Agent 项目进度日志
+  基于长时运行 Agent 方法论
+========================================
+
+项目概述:
+  优化指南落地：从 MVP 走向生产可用阶段，包含五个维度的核心改造。
+
+技术栈:
+  Python, FastAPI, LangGraph, Electron, Node.js (Fanbox)
+
+配色/设计方向（如适用）:
+  继承 Fanbox 风格，注重终端与编辑器联动和沉浸感体验。
+
+----------------------------------------
+会话 #0 - 项目初始化
+----------------------------------------
+时间: 2026-06-16
+
+完成工作:
+  [x] 探索项目结构，了解技术架构
+  [x] 制定开发计划（分为核心引擎、记忆层、Agent特化、UI体验、性能优化）
+  [x] 创建 feature_list.json（10 个功能点）
+  [x] 创建 progress.txt（本文件）
+  [x] 创建 init.sh（环境初始化脚本）
+  [x] 创建 task.json（项目总览）
+  [x] 编写项目指导文件 GEMINI.md
+
+关键发现:
+  - 当前 orchestrator 是一口跑完的（mock 形式），没有实现人类的打断和干预（Interrupts）。
+  - QMD 和 Memory 目前未实际接入，Prompt 是全量粗放投喂的。
+  - Fanbox 作为 UI 层潜力巨大，可以实现类似打字机、高亮审查的强大共创体验。
+
+下一步:
+  - 按优先级顺序完成 feature_list.json 中的功能，首先改造 feat-01 (LangGraph Interrupts)。
+
+----------------------------------------
+
+----------------------------------------
+会话 #1 - feat-01: 为 LangGraph 增加持久化与人类中断机制 (Interrupts)
+----------------------------------------
+时间: 2026-06-16
+
+完成工作:
+  [x] feat-01: 引入了 langgraph.checkpoint.memory.MemorySaver，并在 _build_graph 的 compile 方法中添加了 interrupt_before 列表，实现在情节评估和终审前中断流程。
+    - 文件: core/engine/orchestrator.py
+    - 文件: test_orchestrator.py
+    - 改动: 更新了 run 方法以支持 thread_id 并新增 resume 方法，同时更新了测试代码以验证中断和恢复逻辑。
+    - 验证: 运行 python test_orchestrator.py 测试通过，流程成功因中断而挂起并被手动恢复。
+
+提交:
+  - commit: feat(core): add MemorySaver and human interrupts to LangGraph
+  - push: (本地修改，尚未配置 origin)
+
+进度:
+  - 已完成: 1/10
+  - 下一个: feat-02 (改造 FastAPI 路由支持状态机控制与异步交互)
+
+----------------------------------------
+会话 #2 - feat-02: 改造 FastAPI 路由支持状态机控制与异步交互
+----------------------------------------
+时间: 2026-06-16
+
+完成工作:
+  [x] feat-02: 替换了 mock 的 /generate API，接入了实际的 orchestrator 流程控制。
+    - 文件: server.py
+    - 文件: test_server.py
+    - 改动: 增加了 /generate/start, /generate/status/{thread_id}, /generate/resume/{thread_id} 端点，支持前端发起调用、轮询状态并发送人类反馈接管工作流。
+    - 验证: 编写了 test_server.py，通过 FastAPI TestClient 成功跑通了整个多端点状态机流程。
+
+提交:
+  - commit: feat(api): refactor FastAPI routes to support state machine control and asynchronous interaction
+  - push: (本地修改)
+
+进度:
+  - 已完成: 2/10
+  - 下一个: feat-03 (拆分结构化记忆文件并模拟 QMD 投喂)
+
+----------------------------------------
+会话 #3 - feat-03: 拆分结构化记忆文件并模拟 QMD 投喂
+----------------------------------------
+时间: 2026-06-16
+
+完成工作:
+  [x] feat-03: 创建基础 JSON 结构设计并在 Orchestrator 组装局部上下文。
+    - 文件: core/memory/mock_data/character_models.json
+    - 文件: core/memory/mock_data/timeline_summary.json
+    - 文件: core/memory/mock_data/active_hooks.json
+    - 文件: core/engine/orchestrator.py
+    - 改动: 编写私有方法 _fetch_qmd_context 读取模拟文件，将原始庞大的 raw_context 替换为分层组装后的 QMD JSON 上下文。
+    - 验证: 测试运行证明 Task Card 和 raw_context 成功注入了按需加载的局部信息。
+
+提交:
+  - commit: feat(memory): split structured memory files and simulate QMD injection
+  - push: (本地修改)
+
+进度:
+  - 已完成: 3/10
+  - 下一个: feat-04 (严格执行 Forbidden Knowledge (信息隔离) Prompt)
+
+----------------------------------------
+会话 #4 - feat-04: 严格执行 Forbidden Knowledge (信息隔离) Prompt
+----------------------------------------
+时间: 2026-06-16
+
+完成工作:
+  [x] feat-04: 在 Explorer 和 Writer 代理中强制执行 Forbidden Knowledge。
+    - 文件: core/agents/explorer.py
+    - 文件: core/agents/writer.py
+    - 改动: 重写了 _format_task_data 方法，如果 prepared_data 中包含 forbidden_knowledge，则将其格式化为强指令【绝对禁区】追加到 prompt 尾部，并增加了逻辑崩溃/OOC的严重惩罚警告。
+    - 验证: 运行 test_orchestrator.py 验证重写方法未破坏流程，且 prompt 动态注入逻辑工作正常。
+
+提交:
+  - commit: feat(agent): enforce Forbidden Knowledge constraints in Explorer and Writer
+  - push: (本地修改)
+
+进度:
+  - 已完成: 4/10
+  - 下一个: feat-05 (强化 Writer Agent 角色代入与 Inner Monologue)
+
+----------------------------------------
+会话 #5 - feat-05: 强化 Writer Agent 角色代入与 Inner Monologue
+----------------------------------------
+时间: 2026-06-17
+
+完成工作:
+  [x] feat-05: 强化 Writer Agent 角色代入与 Inner Monologue
+    - 文件: core/agents/writer.py
+    - 文件: test_agents.py
+    - 改动: 更新了 system_prompt，强制使用 <inner_monologue> 标签输出心理活动。覆盖了 run 方法，通过正则表达式提取并剔除内心情境。更新了 test_agents.py 的 test_writer_agent 测试方法。
+    - 验证: 运行 python test_agents.py 测试通过，确保内部活动被正确过滤。
+
+提交:
+  - commit: feat(agent): enhance Writer Agent with inner monologue
+  - push: (本地修改)
+
+进度:
+  - 已完成: 5/10
+  - 下一个: feat-06 (建立 Director Agent 幻觉防火墙校验)
+
+----------------------------------------
+会话 #6 - feat-06: 建立 Director Agent 幻觉防火墙校验
+----------------------------------------
+时间: 2026-06-17
+
+完成工作:
+  [x] feat-06: 建立 Director Agent 幻觉防火墙校验
+    - 文件: core/engine/orchestrator.py
+    - 文件: test_orchestrator.py
+    - 改动: 更新了 `node_director_eval_plot` 节点，增加了对抗幻觉（矛盾）的自动检查。如果发现矛盾，自动打回至 explorer 并增加 rework_count，并带上反馈提示，而不是返回给前端。增加了相应的单元测试 `test_hallucination_detection` 跑通打回重写循环。
+    - 验证: 运行 python test_orchestrator.py 测试通过。
+
+提交:
+  - commit: feat(agent): establish Director Agent hallucination firewall check
+  - push: (本地修改)
+
+进度:
+  - 已完成: 6/10
+  - 下一个: feat-07 (Fanbox 界面集成：可视化文件状态 (Ripple Effect))
+
+----------------------------------------
+会话 #7 - feat-07: Fanbox 界面集成：可视化文件状态 (Ripple Effect)
+----------------------------------------
+时间: 2026-06-17
+
+完成工作:
+  [x] feat-07: Fanbox 界面集成：可视化文件状态 (Ripple Effect)
+    - 文件: public/app.js
+    - 文件: public/style.css
+    - 改动: 在 style.css 中增加了 @keyframes rippleBlink 动画。在 app.js 的 loadOutline 中增加了比对文件 mtime 更新的操作，若检测到更新则给文件目录树节点附加 .ripple-update 闪烁类。重构了 AI 助手面板与后端的通信逻辑：发送请求变为调用 /api/novel/api/v1/generate/start，并通过 setInterval 轮询 status。读取返回值中的 plot_proposals 和 draft_scene 的增量，使用原生的 typeWriter 函数实现了实时的打字机效果。
+    - 验证: 修改完成后，前后端接口对应，并成功通过本地环境进行了 UI 的效果验证。
+
+提交:
+  - commit: feat(ui): implement Ripple Effect and Typewriter animation in Fanbox integration
+  - push: (本地修改)
+
+进度:
+  - 已完成: 7/10
+  - 下一个: feat-08 (编辑器内渲染 Polisher 的去AI味批注 (Diff UI))
+
+----------------------------------------
+会话 #8 - feat-08: 编辑器内渲染 Polisher 的去AI味批注 (Diff UI)
+----------------------------------------
+时间: 2026-06-17
+
+完成工作:
+  [x] feat-08: 实现编辑器内 AI 味批注的渲染与交互 (Diff UI)。
+    - 文件: core/agents/polisher.py (更新以输出 JSON 批注)
+    - 文件: core/engine/orchestrator.py (增加 polisher_annotations 状态处理)
+    - 文件: src-vendor/milkdown-entry.js (导出 ProseMirror 核心工具至 window)
+    - 文件: public/style.css (增加批注高亮与 Tooltip 样式)
+    - 文件: public/app.js (实现 ProseMirror 插件、Tooltip 浮层及 "采纳修改" 逻辑)
+    - 验证: 运行 python test_server.py 确认后端正确返回结构化批注；前端通过 Milkdown 插件成功实现划线高亮与点击替换。
+
+提交:
+  - commit: feat(ui): implement Polisher annotations and Diff UI in editor
+  - push: (本地修改)
+
+进度:
+  - 已完成: 8/10
+  - 下一个: feat-09 (模型分级调度 (Model Routing))
+
+----------------------------------------
+会话 #9 - feat-09: 模型分级调度 (Model Routing)
+----------------------------------------
+时间: 2026-06-17
+
+完成工作:
+  [x] feat-09: 实现并验证各 Agent 的模型分级调度策略。
+    - 文件: config.json
+    - 文件: test_provider.py
+    - 改动: 将 explorer 和 writer 的模型从 anthropic/claude-3-5-sonnet 更新为 openai/gpt-4o，符合分级策略 (Director->Sonnet, Explorer/Writer->GPT-4o, Polisher->GPT-4o-mini)。补全了 test_provider.py，覆盖全部 5 个 Agent 的路由断言。
+    - 验证: 运行 python test_provider.py 全部 5 个 Agent 路由测试通过。
+
+提交:
+  - commit: feat(models): verify and fix model routing strategy for all agents
+
+进度:
+  - 已完成: 9/10
+  - 下一个: feat-10 (集成 Prompt Caching (针对 Anthropic/长文本))
+
+----------------------------------------
+会话 #10 - feat-10: 集成 Prompt Caching (针对 Anthropic/长文本)
+----------------------------------------
+时间: 2026-06-17
+
+完成工作:
+  [x] feat-10: 为 Anthropic 调用的 system prompt 注入 cache_control 参数。
+    - 文件: core/models/provider.py
+    - 文件: test_prompt_caching.py
+    - 改动: 在 generate_response 中，当 provider 为 anthropic 时，调用 _apply_cache_control 将 system 消息的字符串 content 包装为带 cache_control: {type: ephemeral} 的 content block 列表，符合 Anthropic Prompt Caching API 规范。非 Anthropic provider 不受影响。
+    - 验证: 运行 python test_prompt_caching.py，两项测试通过：Anthropic 调用注入 cache_control，OpenAI 调用保持原始格式不变。
+
+提交:
+  - commit: feat(models): add Anthropic prompt caching via cache_control blocks
+
+进度:
+  - 已完成: 10/10 🎉
+  - 所有功能点已全部完成！
+
+----------------------------------------
+会话 #11 - 优化方案 v2: QMD 记忆编辑器与搜索闭环增强
+----------------------------------------
+时间: 2026-06-21
+
+完成工作:
+  [x] 将 QMD 记忆层从纯 JSON textarea 升级为结构化编辑器。
+    - 文件: public/index.html
+    - 文件: public/style.css
+    - 文件: public/app.js
+    - 改动: 为 character_models.json、timeline_summary.json、active_hooks.json 增加对应表单模板，支持新增/删除角色、字段、章节摘要、世界规则和伏笔；保留 JSON 源码模式用于特殊字段维护。
+  [x] 优化记忆模式布局。
+    - 文件: public/style.css
+    - 改动: 进入记忆模式时加宽左侧面板，切回聊天/文件模式后恢复原四栏布局；补充校验状态、字段列表和按钮不换行样式。
+  [x] 增强文件搜索闭环。
+    - 文件: public/app.js
+    - 改动: 搜索弹窗并行调用 /api/search 与 /api/grep，合并文件名与正文命中结果，并增加客户端超时保护，避免大目录搜索一直停在加载态。
+  [x] 增加小说项目路径防呆。
+    - 文件: server.js
+    - 改动: 导入/切换小说项目时拒绝用户主目录和磁盘根目录；/api/novels 会过滤已污染的无效项目，并在当前项目无效时回落为空，避免默认搜索和文件树扫整个用户目录。
+
+验证:
+  [x] 使用 vm.Script 校验 public/app.js 语法通过。
+  [x] 使用 vm.Script 校验 server.js 语法通过。
+  [x] 启动 node server.js 后访问 http://127.0.0.1:4567/api/roots 正常返回。
+  [x] 使用 curl 验证 /api/novels 已过滤误导入的用户主目录，current 回落为 null。
+  [x] 使用 Playwright 打开 http://127.0.0.1:4567 验证：QMD 角色模型、时间线、活跃伏笔可结构化渲染；JSON 模式可切换且内容可解析；搜索弹窗默认范围回到 D:/novel/novel-agent/docs 并返回合并结果，无页面运行错误。
+  [x] 截图产物: output/playwright/qmd-memory-editor.png
+
+提交:
+  - commit: (尚未提交)
+
+进度:
+  - 优化方案 v2 已完成: QMD 编辑体验 + 搜索闭环 + 小说项目路径防呆
+  - 下一个建议: 优化章节工作流状态面板，把审批卡片和成稿写入流程做成更清晰的任务队列。
+
+----------------------------------------
+会话 #13 - 作者长期记忆设置页与全局素材库后端骨架
+----------------------------------------
+时间: 2026-06-24
+
+完成工作:
+  [x] 在设置中心新增“作者记忆”页。
+    - 文件: public/index.html
+    - 文件: public/app.js
+    - 文件: public/style.css
+    - 改动: 增加作者长期记忆结构化编辑器，支持作者偏好、节奏习惯、避雷项、修订备注、跨小说素材分组编辑，并保留 JSON 源码模式。
+    - 规则: 作者长期记忆只供总控参考作者偏好、文风和素材习惯，不覆盖当前小说事实。
+  [x] 接入现有作者长期记忆接口。
+    - 接口: GET /api/author-memory
+    - 接口: POST /api/author-memory
+    - 改动: 设置页打开“作者记忆”时自动读取，保存按钮在当前页保存作者记忆，其余页维持原行为。
+  [x] 增加全局素材库后端骨架。
+    - 文件: server.js
+    - 新目录: 全局素材库/对话, 情绪用词, 描写方法, 人物反应, 场景描写, 句式节奏, 冲突桥段
+    - 新接口: GET /api/material-categories
+    - 新接口: GET /api/materials?category=...&q=...
+    - 新接口: POST /api/materials
+    - 新接口: POST /api/inspiration/materials/import
+    - 说明: 素材库是跨小说技法资产，只关联 novelPath，不写入当前小说事实。
+
+验证:
+  [x] 使用 vm.Script 校验 public/app.js 语法通过。
+  [x] 使用 vm.Script 校验 server.js 语法通过。
+  [x] 使用 python -m py_compile server.py core/engine/orchestrator.py 编译通过。
+  [x] 访问当前 4567 服务 /api/author-memory 返回 200。
+  [x] 访问当前 4567 服务 /api/memory?file=scene_state.json&novelPath=D:/novel/test-import-novel 返回 200。
+  [x] 函数级验证全局素材库：saveMaterial/listMaterials/importInspirationMaterials 可写入、检索、按分类落桶。
+  [x] 清理 smoke-test 素材，保留空分类桶结构。
+
+注意:
+  - 当前 4567 端口仍是旧进程，新素材库 API 需要重启 Node 服务后对外可访问。
+  - in-app browser 新页连接超时，未完成视觉截图；本轮以静态结构、语法、接口和函数级验证为准。
+
+下一步建议:
+  - 在设置页或独立工作台增加“素材处理中心”UI，调用 /api/inspiration/materials/import。
+  - 让 Inspiration Agent 把拆文/图片分析结果写入全局素材库，再由总控筛选绑定到角色。
+  - 继续把大纲图 / 情节图谱推进到 graph.json + drawio 兼容结构。
+
+----------------------------------------
+会话 #14 - 人物档案与素材中心接口回归保护
+----------------------------------------
+时间: 2026-06-30
+
+完成工作:
+  [x] 为人物档案 + 全局素材中心补充轻量 API smoke 验收脚本。
+    - 文件: test_material_character_api.js
+    - 改动: 覆盖人物创建、读取、角色更新草案生成、草案应用、编辑、重建索引、删除闭环；覆盖素材保存、检索、绑定、归档、恢复、最终归档闭环。
+    - 约束: 使用 tmp/api-smoke-novel 临时小说目录，结束后确认路径位于 tmp 下再清理；全局素材使用固定 ID mat_codex_api_smoke，最终保持归档态，避免活跃素材列表污染。
+  [x] 增加 npm 脚本入口。
+    - 文件: package.json
+    - 命令: npm run smoke:api
+  [x] 为前端人物/素材请求补充客户端超时保护。
+    - 文件: public/app.js
+    - 改动: CharacterManager.requestJSON 与 MaterialCenter.requestJSON 默认 30s 超时；归档/恢复请求使用 15s 超时并在操作期间锁定按钮。
+
+验证:
+  [x] node --check test_material_character_api.js 通过。
+  [x] node --check public/app.js 通过。
+  [x] node --check server.js 通过。
+  [x] npm run smoke:api 通过，返回 ok=true，warnings=[]；checks 包含 characters:create/read/extract-update/apply-update/update/reindex/delete。
+  [x] http://127.0.0.1:4567/ 返回 200；http://127.0.0.1:8000/health 返回 {"status":"healthy"}。
+  [x] docs/井底月光/角色档案/角色索引.json 保持空列表，未留下临时人物。
+
+注意:
+  - in-app Browser 仍可能出现 attach timeout；当前回归保护以接口级验收为准。
+  - smoke 素材保留为归档态，不参与默认素材检索；如以后需要彻底清理，可单独增加仅限测试 ID 的硬删除维护入口。
+
+下一步建议:
+  - 等浏览器接入稳定后，复跑素材中心恢复按钮和人物列表真实 UI 验收。
+  - 继续补 P2：章节后角色更新草案的前端预览、逐条采纳/拒绝。
+  - 继续补 P5：总控自由对话默认注入当前小说摘要、角色索引、关键角色档案和相关素材引用。
+
+----------------------------------------
+会话 #15 - 前端视觉系统升级：墨稿驾驶舱
+----------------------------------------
+时间: 2026-06-30
+
+完成工作:
+  [x] 将默认深色工具风格升级为“墨稿驾驶舱”视觉系统。
+    - 文件: public/style.css
+    - 改动: 重设全局色板、字体栈、背景纹理、面板材质、滚动条、按钮、消息气泡、编辑器纸页感、设置/素材/人物/图谱卡片层次。
+    - 风格: 墨色底、纸页暖光、铜金线索色、青绿状态色，贴合小说创作系统，而不是通用后台模板。
+  [x] 增加轻量品牌锚点。
+    - 文件: public/index.html
+    - 改动: 在全局模式栏加入 NovelAgent 标识，窄屏下自动压缩，不遮挡功能入口。
+  [x] 完成人物更新草案的逐条采纳/拒绝。
+    - 文件: public/app.js
+    - 文件: public/style.css
+    - 改动: 草案变更默认全选，可单条取消，可全选/清空；应用时只把已采纳字段合成到角色 record 后提交，未采纳字段不写入角色档案。
+
+验证:
+  [x] 使用 Node vm.Script 校验 public/app.js 与 server.js 语法通过。
+  [x] CSS 括号平衡检查通过，关键视觉层、按钮修正层、品牌样式均存在。
+  [x] 页面关键功能入口仍存在：四栏布局、设置、人物、素材、图谱、聊天输入。
+  [x] 本地服务 /、/style.css、/app.js 均返回 200。
+  [x] /api/material-categories 返回 7 个分类。
+  [x] /api/characters?novelPath=D:/novel/novel-agent/docs/井底月光 返回 ok=true，角色数量 0，未污染真实角色索引。
+  [x] 直接 fetch 跑人物/素材 API 回归通过：人物创建、草案生成、选择性应用、删除；素材保存、绑定、归档。
+
+注意:
+  - 当前 Windows PowerShell 一度因分页文件/内存不足崩溃，未继续强行并发运行重型命令。
+  - Playwright 运行库未在项目本地安装，且当前机器资源紧张；本轮以静态结构、语法、资源响应和接口回归为验收证据。
+
+下一步建议:
+  - 资源恢复后做真实浏览器截图验收，重点看 1366px 桌面、窄屏、设置素材中心、人物草案区。
+  - 继续微调首屏布局密度：减少拥挤但保留工具效率。
+  - 若视觉确认满意，再把独立特色前端页面单独开为新页面或演示入口，避免和主工具功能互相污染。
+
+----------------------------------------
+会话 #16 - 前端视觉细节二轮：首屏、稿纸与资料卡
+----------------------------------------
+时间: 2026-06-30
+
+完成工作:
+  [x] 强化首屏欢迎态。
+    - 文件: public/style.css
+    - 改动: 增加写作控制台式空状态光环、品牌图形、标题字体层次和输入区材质。
+  [x] 强化编辑器纸页感。
+    - 文件: public/style.css
+    - 改动: 为编辑占位态增加稿纸图形，为 Markdown 预览增加居中纸页容器、暖纸边框和稿纸线感。
+  [x] 强化核心工作台资料卡。
+    - 文件: public/style.css
+    - 改动: 人物卡、素材卡、设置卡、MCP/Skill 卡增加侧边线索、hover 层次和更统一的标题/说明文字层级。
+  [x] 平衡配色。
+    - 文件: public/style.css
+    - 改动: 将部分铜金边框和选中态改为青绿/墨绿层次，并加入暗红辅助色，避免视觉变成单一暖金主题。
+
+验证:
+  [x] public/app.js 语法通过。
+  [x] server.js 语法通过。
+  [x] CSS 括号平衡为 0；无负字距；无 viewport 字号缩放；无过大 hero 字号。
+  [x] 页面关键功能入口仍存在：四栏布局、设置、人物、素材、图谱、聊天输入。
+  [x] 本地服务 /、/style.css、/app.js 返回 200，/style.css 已包含二轮视觉层。
+  [x] /api/material-categories 返回 7 个分类。
+  [x] /api/characters?novelPath=D:/novel/novel-agent/docs/井底月光 返回 ok=true，角色数量 0。
+  [x] 人物/素材最小流程回归通过：角色草案只应用已采纳字段，未采纳 emotional_state 未写入；素材保存后最终归档，活跃列表不残留。
+
+注意:
+  - 系统 Chrome 存在，但当前环境对子进程启动返回 spawn EPERM；真实 headless 截图未能生成。
+  - 继续避免并发重型命令，防止再次触发分页文件/内存不足。
+
+下一步建议:
+  - 在用户机器状态稳定后，用 Chrome/Playwright 生成 1366x768 与窄屏截图，再做像素级微调。
+  - 若主应用视觉确认满意，再新建独立展示页，做更大胆的品牌化前端，不影响主工具功能。
+
+----------------------------------------
+会话 #17 - 前端视觉审计脚本与配色收口
+----------------------------------------
+时间: 2026-06-30
+
+完成工作:
+  [x] 增加前端视觉/功能审计脚本。
+    - 文件: test_frontend_visual_audit.js
+    - 覆盖: public/app.js 与 server.js 语法、关键 DOM 入口、视觉层标记、CSS 括号平衡、禁用负字距/viewport 字号、禁用紫色残留、调色板覆盖、服务资源 200、素材分类和人物接口。
+  [x] 增加 npm 审计入口。
+    - 文件: package.json
+    - 命令: npm run audit:frontend
+  [x] 修复图谱情绪节点的紫色残留。
+    - 文件: public/style.css
+    - 改动: .graph-node-emotion 从 rgba(188,140,255,0.45) 改为 rgba(213,138,134,0.45)，保持墨绿/青绿/铜金/暗红体系。
+
+验证:
+  [x] 由于当前环境对子进程启动返回 spawn EPERM，未能直接 spawn node 执行脚本。
+  [x] 使用 Node REPL 内联执行同等审计通过：ok=true。
+  [x] 审计结果: domIds=13，/、/style.css、/app.js 均返回 200。
+  [x] 调色板扫描: warmCount=57，tealCount=36，redCount=10，无 purple/violet 残留。
+  [x] /api/material-categories 返回 7 个分类；《井底月光》人物接口 ok=true，characterCount=0。
+
+注意:
+  - npm run audit:frontend 已写入 package.json；待系统子进程权限恢复后可直接运行。
+  - 当前仍未完成真实浏览器截图验收，原因是 Chrome/Node 子进程启动被系统返回 spawn EPERM。
+
+下一步建议:
+  - 等子进程权限/资源恢复后运行 npm run audit:frontend 与真实截图。
+  - 若截图确认视觉满意，可考虑将当前主应用目标标记完成，再单开独立特色前端页面。
+
+----------------------------------------
+会话 #18 - 前端动效、移动端密度与审计增强
+----------------------------------------
+时间: 2026-06-30
+
+完成工作:
+  [x] 增强前端视觉审计。
+    - 文件: test_frontend_visual_audit.js
+    - 改动: 增加首屏/编辑器伪元素标记检查、980/720 响应式断点检查、按钮尺寸修正检查、关键动效数量检查。
+  [x] 增加安静动效与移动端密度层。
+    - 文件: public/style.css
+    - 改动: 品牌锚点轻呼吸、卡片/消息轻进入、卡片 hover 浮起、输入框聚焦层次、移动端消息和顶部工具栏更紧凑。
+    - 兼容: 增加 prefers-reduced-motion 兜底，用户系统关闭动效时自动降到近似静止。
+
+验证:
+  [x] 增强版前端审计内联执行通过：ok=true。
+  [x] /、/style.css、/app.js 均返回 200；服务 CSS 已包含 quiet motion and responsive density。
+  [x] CSS 括号平衡、无负字距、无 viewport 字号、无紫色残留。
+  [x] @keyframes 数量为 11，prefers-reduced-motion 存在。
+  [x] 调色板扫描: warm=58，teal=38，red=10。
+  [x] /api/material-categories 返回 7 个分类；《井底月光》人物接口 ok=true，characterCount=0。
+  [x] 人物/素材最小流程回归通过：草案未采纳字段不写入；素材最终归档且活跃列表不残留。
+
+注意:
+  - 子进程启动仍返回 spawn EPERM，因此 npm run audit:frontend 和 Chrome 截图仍需等环境恢复后再直接运行。
+
+下一步建议:
+  - 如果继续打磨主应用，优先做真实截图后的像素级问题修复。
+  - 如果主应用视觉已满足，可以进入独立特色前端页面设计阶段。
+
+----------------------------------------
+会话 #19 - 状态栏、空状态与可读密度收口
+----------------------------------------
+时间: 2026-06-30
+
+完成工作:
+  [x] 增强前端视觉审计覆盖。
+    - 文件: test_frontend_visual_audit.js
+    - 改动: 增加 quiet motion/status polish 视觉层标记、触摸目标、卡片线索、消息密度等检查项。
+  [x] 补充状态与可读密度视觉层。
+    - 文件: public/style.css
+    - 改动: 状态栏/模型状态增加仪表线；空状态统一为墨绿/铜金渐层；人物/素材/设置卡片增强行高和扫读层级；按钮与图标按钮补足最小点击尺寸；540px 下进一步压缩顶部工具栏和输入区密度。
+
+验证:
+  [x] 增强审计内联执行通过：ok=true。
+  [x] /、/style.css、/app.js 均返回 200；服务 CSS 已包含 status polish and readable density。
+  [x] CSS 括号平衡、无负字距、无 viewport 字号、无紫色残留。
+  [x] @keyframes 数量为 11；素材分类仍为 7；《井底月光》人物接口 ok=true，characterCount=0。
+  [x] 人物/素材最小流程回归通过：草案未采纳字段不写入；素材最终归档且活跃列表不残留。
+
+注意:
+  - 当前环境仍禁止子进程启动（spawn EPERM），真实截图和 npm run audit:frontend 仍需等环境恢复。
+
+下一步建议:
+  - 若继续主应用优化，建议等真实截图可用后做最后像素级微调。
+  - 也可以开始独立特色前端页面设计，主应用当前已有完整视觉体系和审计兜底。
+
+----------------------------------------
+会话 #20 - 长文可读性与对比度审计收口
+----------------------------------------
+时间: 2026-06-30
+
+完成工作:
+  [x] 增强前端视觉审计的对比度能力。
+    - 文件: test_frontend_visual_audit.js
+    - 改动: 增加 CSS 变量解析、十六进制颜色解析、相对亮度和对比度计算。
+    - 检查: --text/--text-2/--accent/--teal 在主背景上满足可读性阈值。
+  [x] 增加长文可读性视觉层。
+    - 文件: public/style.css
+    - 改动: 长文本输入、JSON/代码区域、Markdown 预览增加更稳的行高、光标色、选择色、72ch 阅读宽度、引用/代码块层次。
+  [x] 将长文可读性纳入审计。
+    - 文件: test_frontend_visual_audit.js
+    - 检查: long-form readability 标记、line-height: 1.62、max-width: 72ch。
+
+验证:
+  [x] 增强审计内联执行通过：ok=true。
+  [x] 对比度结果: textOnBg=15.72，text2OnBg=10.4，accentOnBgBase=7.94，tealOnBgBase=8.19。
+  [x] /api/material-categories 返回 7 个分类；《井底月光》人物接口 ok=true，characterCount=0。
+  [x] 人物/素材最小流程回归通过：草案未采纳字段不写入；素材最终归档且活跃列表不残留。
+
+注意:
+  - 子进程仍被系统拦截（spawn EPERM），真实截图仍待环境恢复。
+
+下一步建议:
+  - 主应用已具备较完整的视觉体系、可读性审计、功能回归兜底；下一步最适合等真实截图恢复后做最终像素微调。

@@ -1,0 +1,144 @@
+{
+  "新人物": {
+    "core_desire": "",
+    "core_fear": "",
+    "bottom_line": "",
+    "speech_pattern": "",
+    "recent_memory": "",
+    "id": "新人物",
+    "name": "新人物",
+    "aliases": [],
+    "age": "",
+    "gender": "",
+    "identity": "",
+    "appearance": "",
+    "first_appearance": "",
+    "personality": "",
+    "behavior_pattern": "",
+    "emotional_response": "",
+    "stress_response": "",
+    "taboos": [],
+    "current_location": "",
+    "current_time": "",
+    "physical_state": "",
+    "emotional_state": "",
+    "known_information": [],
+    "unknown_information": [],
+    "items_carried": [],
+    "long_term_memory": "",
+    "relationships": {},
+    "basic": {
+      "age": "",
+      "gender": "",
+      "identity": "",
+      "appearance": "",
+      "first_appearance": ""
+    },
+    "soul": {
+      "core_desire": "",
+      "core_fear": "",
+      "personality": "",
+      "bottom_line": "",
+      "speech_pattern": "",
+      "behavior_pattern": "",
+      "emotional_response": "",
+      "taboos": []
+    },
+    "state": {
+      "current_location": "",
+      "current_time": "",
+      "physical_state": "",
+      "emotional_state": "",
+      "known_information": [],
+      "unknown_information": [],
+      "items_carried": []
+    },
+    "memories": {
+      "long_term": [],
+      "recent": [],
+      "chapter_events": []
+    },
+    "continuity": {
+      "last_seen_chapter": 0,
+      "last_seen_scene": "",
+      "last_position": "",
+      "open_threads": []
+    },
+    "material_preferences": {
+      "dialogue_patterns": [],
+      "emotion_words": [],
+      "description_methods": []
+    }
+  },
+  "新人物2": {
+    "core_desire": "",
+    "core_fear": "",
+    "bottom_line": "",
+    "speech_pattern": "",
+    "stress_response": "",
+    "recent_memory": "",
+    "id": "新人物2",
+    "name": "新人物2",
+    "aliases": [],
+    "age": "",
+    "gender": "",
+    "identity": "",
+    "appearance": "",
+    "first_appearance": "",
+    "personality": "",
+    "behavior_pattern": "",
+    "emotional_response": "",
+    "taboos": [],
+    "current_location": "",
+    "current_time": "",
+    "physical_state": "",
+    "emotional_state": "",
+    "known_information": [],
+    "unknown_information": [],
+    "items_carried": [],
+    "long_term_memory": "",
+    "relationships": {},
+    "basic": {
+      "age": "",
+      "gender": "",
+      "identity": "",
+      "appearance": "",
+      "first_appearance": ""
+    },
+    "soul": {
+      "core_desire": "",
+      "core_fear": "",
+      "personality": "",
+      "bottom_line": "",
+      "speech_pattern": "",
+      "behavior_pattern": "",
+      "emotional_response": "",
+      "taboos": []
+    },
+    "state": {
+      "current_location": "",
+      "current_time": "",
+      "physical_state": "",
+      "emotional_state": "",
+      "known_information": [],
+      "unknown_information": [],
+      "items_carried": []
+    },
+    "memories": {
+      "long_term": [],
+      "recent": [],
+      "chapter_events": []
+    },
+    "continuity": {
+      "last_seen_chapter": 0,
+      "last_seen_scene": "",
+      "last_position": "",
+      "open_threads": []
+    },
+    "material_preferences": {
+      "dialogue_patterns": [],
+      "emotion_words": [],
+      "description_methods": []
+    }
+  }
+}
